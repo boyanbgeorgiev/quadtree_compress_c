@@ -1,6 +1,37 @@
 #include <stdlib.h>
 #include "quadtree.h"
 
+double region_stats(const Image *img, int x, int y, int w, int h, RGB *avg) {
+    long sumR = 0, sumG = 0, sumB = 0;
+    int minR = 255, minG = 255, minB = 255;
+    int maxR = 0,   maxG = 0,   maxB = 0;
+
+    for (int row = y; row < y + h; row++) {
+        for (int col = x; col < x + w; col++) {
+            RGB p = img->pixels[row * img->width + col];
+            sumR += p.r; sumG += p.g; sumB += p.b;
+            if (p.r < minR) minR = p.r;
+            if (p.g < minG) minG = p.g;
+            if (p.b < minB) minB = p.b;
+            if (p.r > maxR) maxR = p.r;
+            if (p.g > maxG) maxG = p.g;
+            if (p.b > maxB) maxB = p.b;
+        }
+    }
+
+    long n = (long)w * h;
+    avg->r = (unsigned char)((sumR + n / 2) / n);
+    avg->g = (unsigned char)((sumG + n / 2) / n);
+    avg->b = (unsigned char)((sumB + n / 2) / n);
+
+    int errR = maxR - minR;
+    int errG = maxG - minG;
+    int errB = maxB - minB;
+    int err  = errR > errG ? errR : errG;
+    err = err  > errB ? err  : errB;
+    return (double)err;
+}
+
 /* THE single source of truth for how a rectangle is divided into four
    children. build() and qt_load() must both call this — never re-derive
    the halving inline, or the two sides can silently drift on odd dimensions. */

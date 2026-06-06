@@ -17,4 +17,6 @@ void    split_rect(int x, int y, int w, int h, Rect out[4]);
 QTNode *qtnode_new(int x, int y, int w, int h);
 void    free_tree(QTNode *node);
 
+double  region_stats(const Image *img, int x, int y, int w, int h, RGB *avg);
+
 #endif
