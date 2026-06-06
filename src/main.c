@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <assert.h>
 #include "image.h"
 #include "quadtree.h"
@@ -38,21 +40,36 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    int threshold = 25;
-    int min_size  = 2;
+    const char *input    = argv[1];
+    int         threshold = 25;
+    int         min_size  = 2;
+    const char *outdir    = "out";
 
-    Image *img = load_ppm(argv[1]);
-    if (!img) { fprintf(stderr, "error: could not load %s\n", argv[1]); return 1; }
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--threshold") == 0 && i + 1 < argc)
+            threshold = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--min-size") == 0 && i + 1 < argc)
+            min_size = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--out") == 0 && i + 1 < argc)
+            outdir = argv[++i];
+    }
+
+    Image *img = load_ppm(input);
+    if (!img) { fprintf(stderr, "error: could not load %s\n", input); return 1; }
 
     QTNode *root = build(img, 0, 0, img->width, img->height, threshold, min_size);
-    printf("threshold %d -> %d leaves\n", threshold, count_leaves(root));
+    printf("threshold %3d  min-size %d  leaves %d\n",
+           threshold, min_size, count_leaves(root));
 
     Image *out = image_alloc(img->width, img->height);
     reconstruct(root, out);
-    if (save_ppm("out/reconstructed.ppm", out) != 0)
-        fprintf(stderr, "error: could not save reconstruction\n");
+
+    char outpath[512];
+    snprintf(outpath, sizeof(outpath), "%s/reconstructed.ppm", outdir);
+    if (save_ppm(outpath, out) != 0)
+        fprintf(stderr, "error: could not save %s\n", outpath);
     else
-        printf("saved out/reconstructed.ppm (%dx%d)\n", out->width, out->height);
+        printf("saved %s (%dx%d)\n", outpath, out->width, out->height);
 
     free_tree(root);
     image_free(out);
