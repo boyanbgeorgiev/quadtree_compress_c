@@ -111,3 +111,25 @@ Image *load_ppm(const char *path) {
     fclose(f);
     return img;
 }
+
+int save_ppm(const char *path, const Image *img) {
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return -1;
+
+    /* header: P6, then width and height on one line, then maxval, each
+       separated by a newline — readable by load_ppm's skip_ws_and_comments */
+    if (fprintf(f, "P6\n%d %d\n255\n", img->width, img->height) < 0) {
+        fclose(f);
+        return -1;
+    }
+
+    size_t npixels = (size_t)img->width * img->height;
+    if (fwrite(img->pixels, 3, npixels, f) != npixels) {
+        fclose(f);
+        return -1;
+    }
+
+    fclose(f);
+    return 0;
+}
