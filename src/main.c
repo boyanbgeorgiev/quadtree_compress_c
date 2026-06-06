@@ -4,6 +4,33 @@
 #include <assert.h>
 #include "image.h"
 #include "quadtree.h"
+#include "codec.h"
+
+static void test_bit_writer(void) {
+    /* Write bits 1,0,1,1 then byte 0xAB (10101011) then flush.
+       Total 12 bits: 1011 1010 1011
+       Packed MSB-first into 2 bytes:
+         byte 0: 1011 1010 = 0xBA
+         byte 1: 1011 0000 = 0xB0  (4 zero-padding bits) */
+    FILE *f = tmpfile();
+    assert(f != NULL);
+    BitWriter bw;
+    bw_init(&bw, f);
+    bw_put_bit(&bw, 1);
+    bw_put_bit(&bw, 0);
+    bw_put_bit(&bw, 1);
+    bw_put_bit(&bw, 1);
+    bw_put_byte(&bw, 0xAB);
+    bw_flush(&bw);
+
+    rewind(f);
+    assert(fgetc(f) == 0xBA);
+    assert(fgetc(f) == 0xB0);
+    assert(fgetc(f) == EOF);
+    fclose(f);
+
+    printf("bit_writer ok\n");
+}
 
 static void test_region_stats(void) {
     Image *img = image_alloc(4, 4);
@@ -36,6 +63,7 @@ static void test_region_stats(void) {
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
+        test_bit_writer();
         test_region_stats();
         return 0;
     }
