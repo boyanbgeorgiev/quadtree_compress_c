@@ -7,7 +7,11 @@ BIN     = quadtree
 $(BIN): $(SRC)
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 
+roundtrip: $(BIN)
+	./$(BIN) images/test.ppm out/copy.ppm
+	cmp images/test.ppm out/copy.ppm && echo "BYTE-IDENTICAL ✅"
+
 clean:
 	rm -f $(BIN) src/*.o
 
-.PHONY: clean
+.PHONY: clean roundtrip
