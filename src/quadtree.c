@@ -82,6 +82,19 @@ int count_leaves(const QTNode *node) {
     return n;
 }
 
+void reconstruct(const QTNode *node, Image *out) {
+    if (!node)
+        return;
+    if (node->is_leaf) {
+        for (int row = node->y; row < node->y + node->h; row++)
+            for (int col = node->x; col < node->x + node->w; col++)
+                out->pixels[row * out->width + col] = node->color;
+        return;
+    }
+    for (int i = 0; i < 4; i++)
+        reconstruct(node->child[i], out);
+}
+
 void free_tree(QTNode *node) {
     if (!node)
         return;

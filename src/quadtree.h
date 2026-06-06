@@ -22,5 +22,6 @@ double  region_stats(const Image *img, int x, int y, int w, int h, RGB *avg);
 QTNode *build(const Image *img, int x, int y, int w, int h,
               int threshold, int min_size);
 int     count_leaves(const QTNode *node);
+void    reconstruct(const QTNode *node, Image *out);
 
 #endif

@@ -33,31 +33,29 @@ static void test_region_stats(void) {
 }
 
 int main(int argc, char *argv[]) {
-    if (argc == 3) {
-        Image *img = load_ppm(argv[1]);
-        if (!img) { fprintf(stderr, "error: could not load %s\n", argv[1]); return 1; }
-        if (save_ppm(argv[2], img) != 0) { fprintf(stderr, "error: could not save %s\n", argv[2]); image_free(img); return 1; }
-        printf("saved %dx%d -> %s\n", img->width, img->height, argv[2]);
-        image_free(img);
+    if (argc < 2) {
+        test_region_stats();
         return 0;
     }
 
-    if (argc == 2) {
-        Image *img = load_ppm(argv[1]);
-        if (!img) { fprintf(stderr, "error: could not load %s\n", argv[1]); return 1; }
+    int threshold = 25;
+    int min_size  = 2;
 
-        int thresholds[] = {0, 25};
-        for (int t = 0; t < 2; t++) {
-            QTNode *root = build(img, 0, 0, img->width, img->height,
-                                 thresholds[t], 2);
-            printf("threshold %3d -> %d leaves\n",
-                   thresholds[t], count_leaves(root));
-            free_tree(root);
-        }
-        image_free(img);
-        return 0;
-    }
+    Image *img = load_ppm(argv[1]);
+    if (!img) { fprintf(stderr, "error: could not load %s\n", argv[1]); return 1; }
 
-    test_region_stats();
+    QTNode *root = build(img, 0, 0, img->width, img->height, threshold, min_size);
+    printf("threshold %d -> %d leaves\n", threshold, count_leaves(root));
+
+    Image *out = image_alloc(img->width, img->height);
+    reconstruct(root, out);
+    if (save_ppm("out/reconstructed.ppm", out) != 0)
+        fprintf(stderr, "error: could not save reconstruction\n");
+    else
+        printf("saved out/reconstructed.ppm (%dx%d)\n", out->width, out->height);
+
+    free_tree(root);
+    image_free(out);
+    image_free(img);
     return 0;
 }
