@@ -11,6 +11,14 @@ roundtrip: $(BIN)
 	./$(BIN) images/test.ppm out/copy.ppm
 	cmp images/test.ppm out/copy.ppm && echo "BYTE-IDENTICAL ✅"
 
+wasm:
+	emcc src/wasm_api.c src/quadtree.c src/image.c \
+	  -O2 -o out/web/quadtree.js \
+	  -s EXPORTED_FUNCTIONS='["_quadtree_process","_malloc","_free"]' \
+	  -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","HEAPU8"]' \
+	  -s ALLOW_MEMORY_GROWTH=1
+	@echo "WASM build complete: out/web/quadtree.js + out/web/quadtree.wasm"
+
 roundtrip-qt: $(BIN)
 	@echo "--- threshold 0  (256x192) ---"
 	./$(BIN) images/test.ppm --threshold 0   --min-size 2 --out out/
@@ -28,4 +36,4 @@ roundtrip-qt: $(BIN)
 clean:
 	rm -f $(BIN) src/*.o
 
-.PHONY: clean roundtrip roundtrip-qt
+.PHONY: clean roundtrip roundtrip-qt wasm
