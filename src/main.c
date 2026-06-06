@@ -106,10 +106,10 @@ static void run_threshold(const Image *img, int threshold, int min_size,
     double ratio   = compression_ratio(raw_bytes, qt_bytes);
 
     if (isinf(p))
-        printf("%-7d %-8d %-10ld %-8.1f inf\n",
+        printf("%-7d %-8d %-10ld %-12.1f inf\n",
                threshold, count_leaves(root), qt_bytes, ratio);
     else
-        printf("%-7d %-8d %-10ld %-8.1f %.1f\n",
+        printf("%-7d %-8d %-10ld %-12.1f %.1f\n",
                threshold, count_leaves(root), qt_bytes, ratio, p);
 
     free_tree(root);
@@ -149,10 +149,11 @@ int main(int argc, char *argv[]) {
     if (sweep) {
         int thresholds[] = {0, 10, 25, 50, 100};
         int n = (int)(sizeof(thresholds) / sizeof(thresholds[0]));
-        printf("%-7s %-8s %-10s %-8s %s\n",
-               "thresh", "leaves", "qt_bytes", "ratio", "PSNR(dB)");
-        printf("%-7s %-8s %-10s %-8s %s\n",
-               "------", "------", "--------", "-----", "--------");
+        printf("%-7s %-8s %-10s %-12s %s\n",
+               "thresh", "leaves", "qt_bytes", "ratio(.qt)", "PSNR(dB)");
+        printf("%-7s %-8s %-10s %-12s %s\n",
+               "------", "------", "--------", "----------", "--------");
+        printf("  (ratio = raw_bytes / qt_bytes — never PNG file size)\n");
         for (int i = 0; i < n; i++)
             run_threshold(img, thresholds[i], min_size, outdir);
     } else {
@@ -171,18 +172,19 @@ int main(int argc, char *argv[]) {
         snprintf(frompath,  sizeof(frompath),  "%s/recon_fromqt.ppm", outdir);
 
         save_image(reconpath, out);
-        /* PNG preview alongside the PPM — ratio is still measured via .qt */
+        /* PNG preview — human-viewable only, NOT the compression metric */
         char pngpath[512];
-        snprintf(pngpath, sizeof(pngpath), "%s/recon_live.png", outdir);
+        snprintf(pngpath, sizeof(pngpath), "%s/reconstructed.png", outdir);
         save_image(pngpath, out);
         printf("saved %s\n", reconpath);
-        printf("saved %s (preview only)\n", pngpath);
+        printf("saved %s  [preview only — not the compression metric]\n", pngpath);
 
         if (qt_save(qtpath, img, root) == 0) {
             long raw = (long)img->width * img->height * 3;
             long qt  = file_size(qtpath);
-            printf("raw %ld bytes  .qt %ld bytes  (ratio %.1fx)\n",
-                   raw, qt, compression_ratio(raw, qt));
+            printf("ratio (from .qt bitstream): %.1fx  "
+                   "(%ld raw -> %ld qt bytes)\n",
+                   compression_ratio(raw, qt), raw, qt);
         }
 
         int dw, dh;
