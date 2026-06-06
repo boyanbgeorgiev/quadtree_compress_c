@@ -53,6 +53,35 @@ QTNode *qtnode_new(int x, int y, int w, int h) {
     return n;
 }
 
+QTNode *build(const Image *img, int x, int y, int w, int h,
+              int threshold, int min_size) {
+    RGB avg;
+    double err = region_stats(img, x, y, w, h, &avg);
+    QTNode *node = qtnode_new(x, y, w, h);
+    node->color = avg;
+
+    if (err <= (double)threshold || w <= min_size || h <= min_size) {
+        node->is_leaf = 1;
+    } else {
+        Rect c[4];
+        split_rect(x, y, w, h, c);
+        for (int i = 0; i < 4; i++)
+            node->child[i] = build(img, c[i].x, c[i].y, c[i].w, c[i].h,
+                                   threshold, min_size);
+        node->is_leaf = 0;
+    }
+    return node;
+}
+
+int count_leaves(const QTNode *node) {
+    if (!node)      return 0;
+    if (node->is_leaf) return 1;
+    int n = 0;
+    for (int i = 0; i < 4; i++)
+        n += count_leaves(node->child[i]);
+    return n;
+}
+
 void free_tree(QTNode *node) {
     if (!node)
         return;
