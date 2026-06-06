@@ -65,3 +65,45 @@ uint8_t br_get_byte(BitReader *br) {
         val |= (uint8_t)((br_get_bit(br) & 1) << i);
     return val;
 }
+
+/* ── serializer ─────────────────────────────────────────────────────────── */
+
+/* Write a uint32 little-endian — consistent byte order for header fields. */
+static void write_u32_le(FILE *f, uint32_t v) {
+    fputc((v      ) & 0xFF, f);
+    fputc((v >>  8) & 0xFF, f);
+    fputc((v >> 16) & 0xFF, f);
+    fputc((v >> 24) & 0xFF, f);
+}
+
+static void serialize_node(const QTNode *node, BitWriter *bw) {
+    if (node->is_leaf) {
+        bw_put_bit(bw, 0);                   /* 0 = leaf */
+        bw_put_byte(bw, node->color.r);
+        bw_put_byte(bw, node->color.g);
+        bw_put_byte(bw, node->color.b);
+    } else {
+        bw_put_bit(bw, 1);                   /* 1 = internal, recurse NW NE SW SE */
+        for (int i = 0; i < 4; i++)
+            serialize_node(node->child[i], bw);
+    }
+}
+
+int qt_save(const char *path, const Image *img, const QTNode *root) {
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return -1;
+
+    /* 4-byte magic + width + height (uint32 little-endian each) */
+    fwrite("QTC1", 1, 4, f);
+    write_u32_le(f, (uint32_t)img->width);
+    write_u32_le(f, (uint32_t)img->height);
+
+    BitWriter bw;
+    bw_init(&bw, f);
+    serialize_node(root, &bw);
+    bw_flush(&bw);
+
+    fclose(f);
+    return 0;
+}

@@ -29,4 +29,6 @@ void    br_init    (BitReader *br, FILE *f);
 int     br_get_bit (BitReader *br);       /* returns 0 or 1; -1 on EOF */
 uint8_t br_get_byte(BitReader *br);       /* reads 8 bits MSB-first */
 
+int     qt_save(const char *path, const Image *img, const QTNode *root); /* 0 ok */
+
 #endif

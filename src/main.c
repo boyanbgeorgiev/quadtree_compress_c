@@ -150,6 +150,21 @@ int main(int argc, char *argv[]) {
     else
         printf("saved %s (%dx%d)\n", outpath, out->width, out->height);
 
+    /* serialize to .qt and report sizes */
+    char qtpath[512];
+    snprintf(qtpath, sizeof(qtpath), "%s/image.qt", outdir);
+    if (qt_save(qtpath, img, root) != 0) {
+        fprintf(stderr, "error: could not save %s\n", qtpath);
+    } else {
+        long raw_bytes = (long)img->width * img->height * 3;
+        FILE *qf = fopen(qtpath, "rb");
+        fseek(qf, 0, SEEK_END);
+        long qt_bytes = ftell(qf);
+        fclose(qf);
+        printf("raw %ld bytes  .qt %ld bytes  (ratio %.1fx)\n",
+               raw_bytes, qt_bytes, (double)raw_bytes / qt_bytes);
+    }
+
     free_tree(root);
     image_free(out);
     image_free(img);
