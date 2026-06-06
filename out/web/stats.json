@@ -1,0 +1,12 @@
+{
+  "image": "original.png",
+  "width": 256,
+  "height": 192,
+  "entries": [
+    { "threshold": 0, "file": "t0.png", "leaves": 4327, "qt_bytes": 13715, "ratio": 10.75, "psnr": 24.6 },
+    { "threshold": 10, "file": "t10.png", "leaves": 4084, "qt_bytes": 12945, "ratio": 11.39, "psnr": 24.6 },
+    { "threshold": 25, "file": "t25.png", "leaves": 3811, "qt_bytes": 12081, "ratio": 12.21, "psnr": 24.6 },
+    { "threshold": 50, "file": "t50.png", "leaves": 3508, "qt_bytes": 11121, "ratio": 13.26, "psnr": 24.5 },
+    { "threshold": 100, "file": "t100.png", "leaves": 3088, "qt_bytes": 9791, "ratio": 15.06, "psnr": 24.3 }
+  ]
+}

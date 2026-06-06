@@ -116,6 +116,79 @@ static void run_threshold(const Image *img, int threshold, int min_size,
     image_free(out);
 }
 
+/* ── web asset emitter ───────────────────────────────────────────────────── */
+
+/* Emit per-threshold PNGs + stats.json into webdir.
+   ratio and qt_bytes always come from the .qt bitstream — never PNG size. */
+static void web_emit(const Image *img, int min_size, const char *webdir) {
+    int thresholds[] = {0, 10, 25, 50, 100};
+    int n = (int)(sizeof(thresholds) / sizeof(thresholds[0]));
+
+    /* save original as reference */
+    char origpath[512];
+    snprintf(origpath, sizeof(origpath), "%s/original.png", webdir);
+    save_image(origpath, img);
+    printf("saved %s\n", origpath);
+
+    /* open stats.json for writing */
+    char jsonpath[512];
+    snprintf(jsonpath, sizeof(jsonpath), "%s/stats.json", webdir);
+    FILE *jf = fopen(jsonpath, "w");
+    if (!jf) { fprintf(stderr, "error: cannot write %s\n", jsonpath); return; }
+
+    fprintf(jf, "{\n");
+    fprintf(jf, "  \"image\": \"original.png\",\n");
+    fprintf(jf, "  \"width\": %d,\n", img->width);
+    fprintf(jf, "  \"height\": %d,\n", img->height);
+    fprintf(jf, "  \"entries\": [\n");
+
+    char qtpath[512];
+    snprintf(qtpath, sizeof(qtpath), "%s/_tmp.qt", webdir);
+
+    for (int i = 0; i < n; i++) {
+        int t = thresholds[i];
+        char pngpath[512], fname[64];
+        snprintf(fname,   sizeof(fname),   "t%d.png", t);
+        snprintf(pngpath, sizeof(pngpath), "%s/%s", webdir, fname);
+
+        QTNode *root = build(img, 0, 0, img->width, img->height, t, min_size);
+        Image  *out  = image_alloc(img->width, img->height);
+        reconstruct(root, out);
+        save_image(pngpath, out);
+        qt_save(qtpath, img, root);
+
+        long raw_bytes = (long)img->width * img->height * 3;
+        long qt_bytes  = file_size(qtpath);
+        int  leaves    = count_leaves(root);
+        double ratio   = compression_ratio(raw_bytes, qt_bytes);
+        double m       = mse(img, out);
+        double p       = psnr(m);
+
+        printf("  t=%-3d  leaves=%-6d  qt=%ld bytes  ratio=%.1fx  PSNR=%.1f dB\n",
+               t, leaves, qt_bytes, ratio, isinf(p) ? 0.0 : p);
+
+        /* JSON entry — use null for infinite PSNR (JSON has no infinity) */
+        const char *comma = (i < n - 1) ? "," : "";
+        if (isinf(p))
+            fprintf(jf, "    { \"threshold\": %d, \"file\": \"%s\", "
+                        "\"leaves\": %d, \"qt_bytes\": %ld, "
+                        "\"ratio\": %.2f, \"psnr\": null }%s\n",
+                    t, fname, leaves, qt_bytes, ratio, comma);
+        else
+            fprintf(jf, "    { \"threshold\": %d, \"file\": \"%s\", "
+                        "\"leaves\": %d, \"qt_bytes\": %ld, "
+                        "\"ratio\": %.2f, \"psnr\": %.1f }%s\n",
+                    t, fname, leaves, qt_bytes, ratio, p, comma);
+
+        free_tree(root);
+        image_free(out);
+    }
+    fprintf(jf, "  ]\n}\n");
+    fclose(jf);
+    remove(qtpath);   /* remove temp .qt */
+    printf("saved %s\n", jsonpath);
+}
+
 /* ── main ────────────────────────────────────────────────────────────────── */
 
 int main(int argc, char *argv[]) {
@@ -130,6 +203,7 @@ int main(int argc, char *argv[]) {
     int         threshold = 25;
     int         min_size  = 2;
     const char *outdir    = "out";
+    const char *webdir    = NULL;
     int         sweep     = 0;
 
     for (int i = 2; i < argc; i++) {
@@ -139,12 +213,20 @@ int main(int argc, char *argv[]) {
             min_size  = atoi(argv[++i]);
         else if (strcmp(argv[i], "--out")       == 0 && i + 1 < argc)
             outdir    = argv[++i];
+        else if (strcmp(argv[i], "--web-out")   == 0 && i + 1 < argc)
+            webdir    = argv[++i];
         else if (strcmp(argv[i], "--sweep")     == 0)
             sweep     = 1;
     }
 
     Image *img = load_image(input);
     if (!img) { fprintf(stderr, "error: could not load %s\n", input); return 1; }
+
+    if (webdir) {
+        web_emit(img, min_size, webdir);
+        image_free(img);
+        return 0;
+    }
 
     if (sweep) {
         int thresholds[] = {0, 10, 25, 50, 100};

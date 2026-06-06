@@ -3,6 +3,7 @@
 quadtree
 out/*
 !out/.gitkeep
+!out/web/
 *.ppm
 *.png
 *.qt
