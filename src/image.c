@@ -1,7 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <ctype.h>
 #include "image.h"
+#include "vendor/stb_image.h"
+#include "vendor/stb_image_write.h"
 
 Image *image_alloc(int width, int height) {
     if (width <= 0 || height <= 0)
@@ -131,5 +134,40 @@ int save_ppm(const char *path, const Image *img) {
     }
 
     fclose(f);
+    return 0;
+}
+
+/* Returns 1 if path ends with suffix (case-sensitive). */
+static int has_ext(const char *path, const char *suffix) {
+    size_t pl = strlen(path), sl = strlen(suffix);
+    return pl >= sl && strcmp(path + pl - sl, suffix) == 0;
+}
+
+Image *load_image(const char *path) {
+    if (has_ext(path, ".ppm"))
+        return load_ppm(path);
+
+    /* stb: force 3 channels — alpha is discarded */
+    int w, h, n;
+    unsigned char *data = stbi_load(path, &w, &h, &n, 3);
+    if (!data)
+        return NULL;
+
+    Image *img = image_alloc(w, h);
+    if (!img) { stbi_image_free(data); return NULL; }
+
+    memcpy(img->pixels, data, (size_t)w * h * 3);
+    stbi_image_free(data);   /* stb owns this buffer — must use stbi_image_free */
+    return img;
+}
+
+int save_image(const char *path, const Image *img) {
+    if (has_ext(path, ".ppm"))
+        return save_ppm(path, img);
+
+    /* stb PNG: 3 channels, stride = width * 3 bytes */
+    if (stbi_write_png(path, img->width, img->height, 3,
+                       img->pixels, img->width * 3) == 0)
+        return -1;
     return 0;
 }

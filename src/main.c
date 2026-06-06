@@ -96,7 +96,7 @@ static void run_threshold(const Image *img, int threshold, int min_size,
     QTNode *root = build(img, 0, 0, img->width, img->height, threshold, min_size);
     Image  *out  = image_alloc(img->width, img->height);
     reconstruct(root, out);
-    save_ppm(reconpath, out);
+    save_image(reconpath, out);
     qt_save(qtpath, img, root);
 
     long raw_bytes = (long)img->width * img->height * 3;
@@ -143,7 +143,7 @@ int main(int argc, char *argv[]) {
             sweep     = 1;
     }
 
-    Image *img = load_ppm(input);
+    Image *img = load_image(input);
     if (!img) { fprintf(stderr, "error: could not load %s\n", input); return 1; }
 
     if (sweep) {
@@ -170,8 +170,13 @@ int main(int argc, char *argv[]) {
         snprintf(qtpath,    sizeof(qtpath),    "%s/image.qt",          outdir);
         snprintf(frompath,  sizeof(frompath),  "%s/recon_fromqt.ppm", outdir);
 
-        save_ppm(reconpath, out);
+        save_image(reconpath, out);
+        /* PNG preview alongside the PPM — ratio is still measured via .qt */
+        char pngpath[512];
+        snprintf(pngpath, sizeof(pngpath), "%s/recon_live.png", outdir);
+        save_image(pngpath, out);
         printf("saved %s\n", reconpath);
+        printf("saved %s (preview only)\n", pngpath);
 
         if (qt_save(qtpath, img, root) == 0) {
             long raw = (long)img->width * img->height * 3;
