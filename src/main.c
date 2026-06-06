@@ -32,6 +32,56 @@ static void test_bit_writer(void) {
     printf("bit_writer ok\n");
 }
 
+static void test_bit_reader(void) {
+    /* Write a mixed sequence across byte boundaries:
+         bits:  1, 0, 1, 1  (4 bits)
+         byte:  0xAB = 1010 1011  (8 bits)
+         bits:  1, 1  (2 bits, crosses into next byte)
+         byte:  0x3C = 0011 1100  (8 bits)
+         flush
+       Total 22 bits packed into 3 bytes — read them back and assert
+       every bit and byte matches exactly. */
+    FILE *f = tmpfile();
+    assert(f != NULL);
+    BitWriter bw;
+    bw_init(&bw, f);
+    bw_put_bit(&bw, 1); bw_put_bit(&bw, 0);
+    bw_put_bit(&bw, 1); bw_put_bit(&bw, 1);
+    bw_put_byte(&bw, 0xAB);
+    bw_put_bit(&bw, 1); bw_put_bit(&bw, 1);
+    bw_put_byte(&bw, 0x3C);
+    bw_flush(&bw);
+
+    rewind(f);
+    BitReader br;
+    br_init(&br, f);
+
+    /* read back the 4 individual bits */
+    assert(br_get_bit(&br) == 1);
+    assert(br_get_bit(&br) == 0);
+    assert(br_get_bit(&br) == 1);
+    assert(br_get_bit(&br) == 1);
+
+    /* read back the byte — crosses a byte boundary in the stream */
+    assert(br_get_byte(&br) == 0xAB);
+
+    /* read back the 2 bits */
+    assert(br_get_bit(&br) == 1);
+    assert(br_get_bit(&br) == 1);
+
+    /* read back the last byte */
+    assert(br_get_byte(&br) == 0x3C);
+
+    /* reading past the padding should not crash */
+    int pad1 = br_get_bit(&br);
+    int pad2 = br_get_bit(&br);
+    /* padding bits are 0; further reads hit EOF and return -1 */
+    assert(pad1 == 0 && pad2 == 0);
+
+    fclose(f);
+    printf("bit_reader ok\n");
+}
+
 static void test_region_stats(void) {
     Image *img = image_alloc(4, 4);
     for (int i = 0; i < 16; i++)
@@ -64,6 +114,7 @@ static void test_region_stats(void) {
 int main(int argc, char *argv[]) {
     if (argc < 2) {
         test_bit_writer();
+        test_bit_reader();
         test_region_stats();
         return 0;
     }
