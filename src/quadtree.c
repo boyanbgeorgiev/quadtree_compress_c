@@ -1,0 +1,31 @@
+#include <stdlib.h>
+#include "quadtree.h"
+
+/* THE single source of truth for how a rectangle is divided into four
+   children. build() and qt_load() must both call this — never re-derive
+   the halving inline, or the two sides can silently drift on odd dimensions. */
+void split_rect(int x, int y, int w, int h, Rect out[4]) {
+    int hw = w / 2;
+    int hh = h / 2;
+    out[NW] = (Rect){ x,      y,      hw,     hh     };
+    out[NE] = (Rect){ x + hw, y,      w - hw, hh     };
+    out[SW] = (Rect){ x,      y + hh, hw,     h - hh };
+    out[SE] = (Rect){ x + hw, y + hh, w - hw, h - hh };
+}
+
+QTNode *qtnode_new(int x, int y, int w, int h) {
+    QTNode *n = calloc(1, sizeof(QTNode));
+    if (!n)
+        return NULL;
+    n->x = x; n->y = y; n->w = w; n->h = h;
+    /* children are NULL and is_leaf is 0 from calloc */
+    return n;
+}
+
+void free_tree(QTNode *node) {
+    if (!node)
+        return;
+    for (int i = 0; i < 4; i++)
+        free_tree(node->child[i]);
+    free(node);
+}

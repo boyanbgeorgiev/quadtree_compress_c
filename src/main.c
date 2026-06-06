@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "image.h"
+#include "quadtree.h"
 
 int main(int argc, char *argv[]) {
     if (argc == 3) {
@@ -29,10 +30,11 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    /* smoke test */
-    Image *img = image_alloc(4, 4);
-    img->pixels[1 * 4 + 2] = (RGB){255, 0, 128};
-    image_free(img);
-    printf("image ok\n");
+    /* smoke test: qtnode_new + free_tree */
+    QTNode *root = qtnode_new(0, 0, 64, 64);
+    root->child[NW] = qtnode_new(0, 0, 32, 32);
+    root->child[SE] = qtnode_new(32, 32, 32, 32);
+    free_tree(root);
+    printf("qtnode ok\n");
     return 0;
 }
