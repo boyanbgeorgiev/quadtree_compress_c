@@ -165,6 +165,24 @@ int main(int argc, char *argv[]) {
                raw_bytes, qt_bytes, (double)raw_bytes / qt_bytes);
     }
 
+    /* deserialize and reconstruct from .qt to verify */
+    int dw, dh;
+    QTNode *loaded = qt_load(qtpath, &dw, &dh);
+    if (!loaded) {
+        fprintf(stderr, "error: could not load %s\n", qtpath);
+    } else {
+        Image *from_qt = image_alloc(dw, dh);
+        reconstruct(loaded, from_qt);
+        char frompath[512];
+        snprintf(frompath, sizeof(frompath), "%s/from_qt.ppm", outdir);
+        if (save_ppm(frompath, from_qt) != 0)
+            fprintf(stderr, "error: could not save %s\n", frompath);
+        else
+            printf("saved %s (%dx%d)\n", frompath, dw, dh);
+        free_tree(loaded);
+        image_free(from_qt);
+    }
+
     free_tree(root);
     image_free(out);
     image_free(img);

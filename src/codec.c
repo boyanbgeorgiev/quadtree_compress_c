@@ -68,6 +68,70 @@ uint8_t br_get_byte(BitReader *br) {
 
 /* ── serializer ─────────────────────────────────────────────────────────── */
 
+/* ── deserializer ───────────────────────────────────────────────────────── */
+
+static uint32_t read_u32_le(FILE *f) {
+    uint32_t v = 0;
+    v |= (uint32_t)fgetc(f);
+    v |= (uint32_t)fgetc(f) <<  8;
+    v |= (uint32_t)fgetc(f) << 16;
+    v |= (uint32_t)fgetc(f) << 24;
+    return v;
+}
+
+static QTNode *rebuild(BitReader *br, int x, int y, int w, int h) {
+    int bit = br_get_bit(br);
+    QTNode *node = qtnode_new(x, y, w, h);
+    if (bit == 0) {
+        /* leaf: read colour bytes */
+        node->is_leaf  = 1;
+        node->color.r  = br_get_byte(br);
+        node->color.g  = br_get_byte(br);
+        node->color.b  = br_get_byte(br);
+    } else {
+        /* internal: recompute child bounds via split_rect — same as build() */
+        node->is_leaf  = 0;
+        Rect c[4];
+        split_rect(x, y, w, h, c);
+        for (int i = 0; i < 4; i++)
+            node->child[i] = rebuild(br, c[i].x, c[i].y, c[i].w, c[i].h);
+    }
+    return node;
+}
+
+QTNode *qt_load(const char *path, int *out_w, int *out_h) {
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return NULL;
+
+    /* verify magic */
+    char magic[4];
+    if (fread(magic, 1, 4, f) != 4 ||
+        magic[0] != 'Q' || magic[1] != 'T' ||
+        magic[2] != 'C' || magic[3] != '1') {
+        fclose(f);
+        return NULL;
+    }
+
+    int width  = (int)read_u32_le(f);
+    int height = (int)read_u32_le(f);
+    if (width <= 0 || height <= 0) {
+        fclose(f);
+        return NULL;
+    }
+
+    BitReader br;
+    br_init(&br, f);
+    QTNode *root = rebuild(&br, 0, 0, width, height);
+    fclose(f);
+
+    if (out_w) *out_w = width;
+    if (out_h) *out_h = height;
+    return root;
+}
+
+/* ── serializer ─────────────────────────────────────────────────────────── */
+
 /* Write a uint32 little-endian — consistent byte order for header fields. */
 static void write_u32_le(FILE *f, uint32_t v) {
     fputc((v      ) & 0xFF, f);
