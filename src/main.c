@@ -144,7 +144,7 @@ int main(int argc, char *argv[]) {
     reconstruct(root, out);
 
     char outpath[512];
-    snprintf(outpath, sizeof(outpath), "%s/reconstructed.ppm", outdir);
+    snprintf(outpath, sizeof(outpath), "%s/recon_live.ppm", outdir);
     if (save_ppm(outpath, out) != 0)
         fprintf(stderr, "error: could not save %s\n", outpath);
     else
@@ -174,7 +174,7 @@ int main(int argc, char *argv[]) {
         Image *from_qt = image_alloc(dw, dh);
         reconstruct(loaded, from_qt);
         char frompath[512];
-        snprintf(frompath, sizeof(frompath), "%s/from_qt.ppm", outdir);
+        snprintf(frompath, sizeof(frompath), "%s/recon_fromqt.ppm", outdir);
         if (save_ppm(frompath, from_qt) != 0)
             fprintf(stderr, "error: could not save %s\n", frompath);
         else
