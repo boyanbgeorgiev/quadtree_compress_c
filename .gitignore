@@ -8,3 +8,10 @@ out/*
 *.png
 *.qt
 *.wasm
+
+# Emscripten SDK — large vendored toolchain, never commit
+emsdk/
+
+# ...but the published web build under out/web/ is the live viewer's payload
+!out/web/*.png
+!out/web/*.wasm

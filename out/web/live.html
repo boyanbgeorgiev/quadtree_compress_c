@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quadtree — Live WASM Slider</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      gap: 1.5rem;
+    }
+
+    h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: 0.02em; }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .stage span {
+      font-size: 0.75rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    canvas {
+      width: 384px;
+      height: auto;
+      image-rendering: pixelated;
+      border: 1px solid #333;
+      border-radius: 4px;
+      background: #000;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      width: 100%;
+    }
+
+    .slider-row label { font-size: 0.85rem; color: #aaa; white-space: nowrap; }
+
+    input[type="range"] { flex: 1; accent-color: #4af; cursor: pointer; }
+
+    input[type="file"] { font-size: 0.8rem; color: #aaa; }
+
+    .stats {
+      width: 100%;
+      max-width: 480px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      padding: 1rem 1.2rem;
+    }
+
+    .stats table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .stats td { padding: 0.3rem 0; }
+    .stats td:first-child { color: #888; width: 55%; }
+    .stats td:last-child  { color: #4af; font-variant-numeric: tabular-nums; text-align: right; }
+
+    .note {
+      font-size: 0.72rem;
+      color: #555;
+      text-align: center;
+      max-width: 480px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <h1>Quadtree — Live WASM Slider</h1>
+
+  <div class="controls">
+    <input type="file" id="file" accept="image/*">
+  </div>
+
+  <div class="stage">
+    <span>Reconstructed (live)</span>
+    <canvas id="canvas" width="256" height="192"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="slider-row">
+      <label>Threshold</label>
+      <input type="range" id="slider" min="0" max="255" value="0">
+    </div>
+  </div>
+
+  <div class="stats">
+    <table>
+      <tr><td>Threshold</td>      <td id="s-threshold">—</td></tr>
+      <tr><td>Image</td>          <td id="s-dims">—</td></tr>
+      <tr><td>Leaf blocks</td>    <td id="s-leaves">—</td></tr>
+      <tr><td>Live ratio est.</td><td id="s-ratio">—</td></tr>
+    </table>
+  </div>
+
+  <p class="note">
+    Same C core as the CLI, compiled to WebAssembly — the slider rebuilds the
+    quadtree in your browser at any threshold, no pre-rendered images.<br>
+    Ratio estimate = original RGB bytes ÷ (leaves × ~5 bytes/leaf); the real
+    measurement is the .qt bitstream in the C tool.
+  </p>
+
+  <script src="quadtree.js"></script>
+  <script src="live.js"></script>
+</body>
+</html>
